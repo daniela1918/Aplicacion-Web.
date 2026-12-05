@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Biblioteca Virtual</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 850px; margin: auto; padding: 1rem; background: #f4f2fb; }
+        header { text-align: center; color: #5b3cc4; }
+        section { background: white; padding: 1rem; margin-bottom: 1rem; border-radius: 10px; }
+        input, select, button { padding: 0.5rem; margin: 0.25rem; }
+        button { background: #5b3cc4; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #ccc; padding: 0.5rem; text-align: left; }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>Biblioteca Virtual</h1>
+        <h2>Plataforma para agregar, buscar y ubicar libros</h2>
+        <h3>Desarrollado por María Daniela Suárez</h3>
+    </header>
+
+    <section>
+        <h2>Agregar libro</h2>
+        <form id="formulario">
+            <input id="titulo" placeholder="Título" required>
+            <input id="autor" placeholder="Autor" required>
+            <input id="anio" type="number" placeholder="Año de publicación" required>
+            <select id="categoria" required>
+                <option value="">Categoría</option>
+                <option>Amor</option>
+                <option>Parodia</option>
+                <option>Terror</option>
+                <option>Aventura</option>
+                <option>Ciencia ficción</option>
+            </select>
+            <input id="seccion" placeholder="Sección (ej: Estante A1)" required>
+            <button type="submit">Agregar</button>
+        </form>
+    </section>
+
+    <section>
+        <h2>Buscar libros</h2>
+        <input id="buscarTexto" placeholder="Título o autor">
+        <input id="buscarAnio" type="number" placeholder="Año">
+        <select id="buscarCategoria">
+            <option value="">Todas las categorías</option>
+            <option>Amor</option>
+            <option>Parodia</option>
+            <option>Terror</option>
+            <option>Aventura</option>
+            <option>Ciencia ficción</option>
+        </select>
+    </section>
+
+    <section>
+        <h2>Resultados</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Título</th>
+                    <th>Autor</th>
+                    <th>Año</th>
+                    <th>Categoría</th>
+                    <th>Sección</th>
+                </tr>
+            </thead>
+            <tbody id="lista"></tbody>
+        </table>
+        <p id="mensaje"></p>
+    </section>
+
+    <script>
+        const campos = ["titulo", "autor", "anio", "categoria", "seccion"];
+        const $ = (id) => document.getElementById(id);
+
+        // Recupera los libros guardados en el navegador
+        let libros = JSON.parse(localStorage.getItem("libros")) || [];
+
+        // Permite buscar sin importar mayúsculas ni tildes
+        const limpiar = (texto) =>
+            texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+        function mostrarLibros() {
+            const texto = limpiar($("buscarTexto").value.trim());
+            const anio = $("buscarAnio").value;
+            const categoria = $("buscarCategoria").value;
+
+            const resultados = libros.filter((libro) =>
+                (limpiar(libro.titulo).includes(texto) || limpiar(libro.autor).includes(texto)) &&
+                (anio === "" || libro.anio === anio) &&
+                (categoria === "" || libro.categoria === categoria)
+            );
+
+            $("lista").replaceChildren();
+
+            resultados.forEach((libro) => {
+                const fila = $("lista").insertRow();
+                campos.forEach((campo) => fila.insertCell().textContent = libro[campo]);
+            });
+
+            $("mensaje").textContent = resultados.length ? "" : "No hay libros para mostrar.";
+        }
+
+        $("formulario").addEventListener("submit", (evento) => {
+            evento.preventDefault(); // evita que la página se recargue
+
+            const libro = {};
+            campos.forEach((campo) => libro[campo] = $(campo).value.trim());
+
+            libros.push(libro);
+            localStorage.setItem("libros", JSON.stringify(libros));
+
+            $("formulario").reset();
+            mostrarLibros();
+        });
+
+        ["buscarTexto", "buscarAnio", "buscarCategoria"].forEach((id) =>
+            $(id).addEventListener("input", mostrarLibros)
+        );
+
+        mostrarLibros();
+    </script>
+
+</body>
+
+</html>
